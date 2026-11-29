@@ -2,12 +2,16 @@
 
 :root {
   --background: #FAF8F5;
-  --foreground: #1D232A;
+  --foreground: #1A1F26;
   --surface: #FFFFFF;
   --surface-alt: #F4EFEA;
   --border-subtle: #E8E2D8;
-  --forest-green: #285A43;
+  --forest-green: #1F4E3A;
+  --forest-green-light: #285A43;
+  --sage-green: #52796F;
+  --sage-bg: #EAF2EC;
   --terracotta: #BA5436;
+  --amber-warning: #B45309;
 }
 
 @theme inline {
@@ -23,4 +27,54 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  scroll-behavior: smooth;
+}
+
+/* Ensure sticky header does not obscure section targets on scroll */
+section {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Clean scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF8F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8CFBF;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8AC9A;
+}
+
+
+/* Ensure sticky header does not obscure section targets on scroll */
+section {
+  scroll-margin-top: 5.5rem;
+}
+
+/* Clean scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF8F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8CFBF;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8AC9A;
 }

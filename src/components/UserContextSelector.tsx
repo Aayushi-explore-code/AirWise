@@ -22,144 +22,217 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
   };
 
   return (
-    <div className="rounded-2xl border border-[#E4DDD0] bg-[#FFFFFF] p-5 sm:p-6 mb-8 shadow-2xs">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[#F0EBE1] gap-2 mb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-[#1D232A] uppercase tracking-wider">
-              Personal Mode Context Selector
-            </h2>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-[#EBF5EE] text-[#285A43] border border-[#CCE7D4]">
-              Session-Only State
-            </span>
+    <section className="mb-8" id="personal-mode" aria-label="Personal Mode Context Selector">
+      <div className="rounded-2xl border border-[#E8E2D6] bg-gradient-to-br from-[#FFFFFF] to-[#FAF8F5] p-5 sm:p-7 shadow-xs">
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-[#F0EBE1] gap-3 mb-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1F4E3A]" />
+              <h2 className="text-lg font-bold text-[#1A1F26] tracking-tight">
+                Personal Mode — Context & Routine Preferences
+              </h2>
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#EAF2EC] text-[#1F4E3A] border border-[#CCE3D3]">
+                Zero Cloud Storage
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-[#5D6573] mt-1 max-w-2xl leading-relaxed">
+              Personalize your precautionary routine plan and commute recommendations. Selections are stored strictly in browser memory (React state) and are never sent to external AI servers.
+            </p>
           </div>
-          <p className="text-xs text-[#6B7280] mt-0.5">
-            Tailor daily routine and commute preparation. Selections reside in memory during this browser session only.
-          </p>
+
+          <div className="text-[11px] text-[#6E7787] flex items-center gap-1.5 self-start sm:self-auto bg-[#FFFFFF] px-3 py-1.5 rounded-xl border border-[#E2DAD0] shadow-3xs">
+            <span className="w-2 h-2 rounded-full bg-[#1F4E3A]" />
+            <span className="font-semibold text-[#1A1F26]">Private Session Only</span>
+          </div>
         </div>
 
-        <div className="text-[11px] text-[#788190] flex items-center gap-1.5 self-start sm:self-auto bg-[#FAF8F5] px-2.5 py-1 rounded-lg border border-[#EAE3D6]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#285A43]" />
-          <span>Zero External AI Storage</span>
+        {/* 3 Main Context Columns */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Column 1: Daily Role */}
+          <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#EAE3D6] shadow-3xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1A1F26]">
+                  1. Operational Role
+                </span>
+                <span className="text-[10px] text-[#6E7787]">Schedule Type</span>
+              </div>
+              <p className="text-xs text-[#646D7D] mb-3 leading-normal">
+                Adjusts daytime campus schedule vs. corporate commute timing.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleRoleChange('student')}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  context.role === 'student'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <div className="text-lg mb-1">🎓</div>
+                <div>
+                  <div className={`text-xs font-bold ${context.role === 'student' ? 'text-white' : 'text-[#1A1F26]'}`}>
+                    Student
+                  </div>
+                  <div className={`text-[10px] ${context.role === 'student' ? 'text-[#D7E8DC]' : 'text-[#6B7280]'}`}>
+                    Campus routine
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleRoleChange('professional')}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  context.role === 'professional'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <div className="text-lg mb-1">💼</div>
+                <div>
+                  <div className={`text-xs font-bold ${context.role === 'professional' ? 'text-white' : 'text-[#1A1F26]'}`}>
+                    Professional
+                  </div>
+                  <div className={`text-[10px] ${context.role === 'professional' ? 'text-[#D7E8DC]' : 'text-[#6B7280]'}`}>
+                    Office schedule
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Column 2: Transit Mode */}
+          <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#EAE3D6] shadow-3xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1A1F26]">
+                  2. Primary Commute
+                </span>
+                <span className="text-[10px] text-[#6E7787]">Logistics Mode</span>
+              </div>
+              <p className="text-xs text-[#646D7D] mb-3 leading-normal">
+                Practical preparation for your specific mode of travel.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleTransitChange('walking')}
+                className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                  context.transit_mode === 'walking'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <span className="text-base shrink-0">🚶</span>
+                <span className="text-xs font-bold truncate">Walking</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTransitChange('cycling')}
+                className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                  context.transit_mode === 'cycling'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <span className="text-base shrink-0">🚲</span>
+                <span className="text-xs font-bold truncate">Cycling</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTransitChange('public_transit')}
+                className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                  context.transit_mode === 'public_transit'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <span className="text-base shrink-0">🚇</span>
+                <span className="text-xs font-bold truncate">Transit</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTransitChange('private_vehicle')}
+                className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                  context.transit_mode === 'private_vehicle'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <span className="text-base shrink-0">🚗</span>
+                <span className="text-xs font-bold truncate">Vehicle</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Column 3: Health & Sensitivity Profile */}
+          <div className="p-4 rounded-xl bg-[#FFFFFF] border border-[#EAE3D6] shadow-3xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1A1F26]">
+                  3. Sensitivity Profile
+                </span>
+                <span className="text-[10px] text-[#6E7787]">Private Setting</span>
+              </div>
+              <p className="text-xs text-[#646D7D] mb-3 leading-normal">
+                Activates conservative non-pharmacological precautionary notices.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleSensitivityChange('normal')}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  context.sensitivity === 'normal'
+                    ? 'bg-[#1F4E3A] text-white border-[#1F4E3A] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#374151] border-[#E2DAD0] hover:border-[#1F4E3A]/40'
+                }`}
+              >
+                <div className="text-base mb-1">🌿</div>
+                <div>
+                  <div className={`text-xs font-bold ${context.sensitivity === 'normal' ? 'text-white' : 'text-[#1A1F26]'}`}>
+                    Standard
+                  </div>
+                  <div className={`text-[10px] ${context.sensitivity === 'normal' ? 'text-[#D7E8DC]' : 'text-[#6B7280]'}`}>
+                    Baseline guidance
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSensitivityChange('respiratory_sensitive')}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  context.sensitivity === 'respiratory_sensitive'
+                    ? 'bg-[#BA5436] text-white border-[#BA5436] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#BA5436] border-[#F4CCC4] hover:bg-[#FDF0ED]'
+                }`}
+              >
+                <div className="text-base mb-1">🫁</div>
+                <div>
+                  <div className={`text-xs font-bold ${context.sensitivity === 'respiratory_sensitive' ? 'text-white' : 'text-[#BA5436]'}`}>
+                    Respiratory
+                  </div>
+                  <div className={`text-[10px] ${context.sensitivity === 'respiratory_sensitive' ? 'text-[#F9EDE8]' : 'text-[#A0452C]'}`}>
+                    Conservative precautions
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-        {/* 1. Daily Role Selector */}
-        <div>
-          <label className="block text-xs font-semibold text-[#1D232A] mb-1.5">
-            Operational Role
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleRoleChange('student')}
-              className={`px-3 py-2 rounded-xl text-xs font-medium border text-center transition ${
-                context.role === 'student'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              🎓 Student
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleChange('professional')}
-              className={`px-3 py-2 rounded-xl text-xs font-medium border text-center transition ${
-                context.role === 'professional'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              💼 Professional
-            </button>
-          </div>
-        </div>
-
-        {/* 2. Transit Mode Selector */}
-        <div>
-          <label className="block text-xs font-semibold text-[#1D232A] mb-1.5">
-            Primary Commute Mode
-          </label>
-          <div className="grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => handleTransitChange('walking')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition ${
-                context.transit_mode === 'walking'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              🚶 Walking
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTransitChange('cycling')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition ${
-                context.transit_mode === 'cycling'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              🚲 Cycling
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTransitChange('public_transit')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition ${
-                context.transit_mode === 'public_transit'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              🚇 Public Transit
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTransitChange('private_vehicle')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition ${
-                context.transit_mode === 'private_vehicle'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              🚗 Private Vehicle
-            </button>
-          </div>
-        </div>
-
-        {/* 3. Sensitivity Profile */}
-        <div>
-          <label className="block text-xs font-semibold text-[#1D232A] mb-1.5">
-            Sensitivity Profile (Private)
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleSensitivityChange('normal')}
-              className={`px-3 py-2 rounded-xl text-xs font-medium border text-center transition ${
-                context.sensitivity === 'normal'
-                  ? 'bg-[#285A43] text-white border-[#285A43] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#47505C] border-[#E2DBD0] hover:border-[#285A43]/50'
-              }`}
-            >
-              Standard Profile
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSensitivityChange('respiratory_sensitive')}
-              className={`px-3 py-2 rounded-xl text-xs font-medium border text-center transition ${
-                context.sensitivity === 'respiratory_sensitive'
-                  ? 'bg-[#BA5436] text-white border-[#BA5436] shadow-xs'
-                  : 'bg-[#FAF8F5] text-[#BA5436] border-[#F4CCC4] hover:bg-[#FDF0ED]'
-              }`}
-            >
-              Respiratory Sensitive
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </section>
   );
 }
