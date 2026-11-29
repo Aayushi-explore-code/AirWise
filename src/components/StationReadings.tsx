@@ -519,8 +519,13 @@ export function StationReadings({
 
                   {/* Horizontal Bar Graphic */}
                   {!item.isMissing && item.value !== null && (
-                    <div className="w-full bg-[#EAE4D8] rounded-full h-3.5 overflow-hidden shadow-inner p-0.5">
+                    <div
+                      role="img"
+                      aria-label={`${item.station.replace(' - RSPCB', '')}: ${item.value} (unit unverified) for ${compPollutantInfo.chemicalFormula}`}
+                      className="w-full bg-[#EAE4D8] rounded-full h-3.5 overflow-hidden shadow-inner p-0.5"
+                    >
                       <div
+                        aria-hidden="true"
                         className="bg-gradient-to-r from-[#285A43] to-[#1F4E3A] h-full rounded-full transition-all duration-500 shadow-sm"
                         style={{ width: `${percentage}%` }}
                       />
@@ -562,42 +567,45 @@ export function StationReadings({
                 className="rounded-2xl border border-[#E8E2D6] bg-[#FFFFFF] shadow-xs hover:border-[#1F4E3A]/40 transition overflow-hidden"
               >
                 {/* Station Card Header / Accordion Bar */}
-                <div
+                <button
+                  type="button"
                   onClick={() => toggleStationExpand(group.name)}
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 sm:p-5 bg-gradient-to-r from-[#FFFFFF] to-[#FAF8F5] cursor-pointer hover:bg-[#F8F4EC] transition gap-3 border-b border-[#F0EBE1]"
+                  aria-expanded={isExpanded}
+                  aria-label={`${group.name} station monitoring observations, ${isExpanded ? 'collapse' : 'expand'}`}
+                  className="w-full text-left flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 sm:p-5 bg-gradient-to-r from-[#FFFFFF] to-[#FAF8F5] cursor-pointer hover:bg-[#F8F4EC] transition gap-3 border-b border-[#F0EBE1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F4E3A]"
                 >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-bold text-[#1A1F26] tracking-tight">
+                  <span className="space-y-1 block">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span role="heading" aria-level={3} className="text-base font-bold text-[#1A1F26] tracking-tight">
                         {group.name}
-                      </h3>
+                      </span>
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-[#EAF2EC] text-[#1F4E3A] border border-[#CCE3D3]">
                         RSPCB CAAQMS
                       </span>
                       <span className="text-xs text-[#6B7482]">
                         ({visibleRecords.length} pollutants displayed)
                       </span>
-                    </div>
+                    </span>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B7482]">
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B7482]">
                       {group.latitude !== null &&
                         group.latitude !== undefined &&
                         group.longitude !== null &&
                         group.longitude !== undefined && (
                           <span className="flex items-center gap-1 font-mono text-[11px]">
-                            <span>📍</span>
+                            <span aria-hidden="true">📍</span>
                             <span>
                               {group.latitude.toFixed(4)}° N, {group.longitude.toFixed(4)}° E
                             </span>
                           </span>
                         )}
-                      <span>•</span>
+                      <span aria-hidden="true">•</span>
                       <span>Jaipur Urban Network</span>
-                    </div>
-                  </div>
+                    </span>
+                  </span>
 
                   {/* Freshness & Expand Toggle */}
-                  <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+                  <span className="flex items-center gap-3 self-start sm:self-auto shrink-0">
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
                         group.freshnessStatus === 'recent'
@@ -608,6 +616,7 @@ export function StationReadings({
                       }`}
                     >
                       <span
+                        aria-hidden="true"
                         className={`h-1.5 w-1.5 rounded-full ${
                           group.freshnessStatus === 'recent'
                             ? 'bg-[#1F4E3A]'
@@ -629,7 +638,7 @@ export function StationReadings({
                       </span>
                     )}
 
-                    <div className="w-7 h-7 rounded-lg bg-[#FAF7F0] border border-[#E5DECF] flex items-center justify-center text-[#555E6C]">
+                    <span aria-hidden="true" className="w-7 h-7 rounded-lg bg-[#FAF7F0] border border-[#E5DECF] flex items-center justify-center text-[#555E6C]">
                       <svg
                         className={`w-4 h-4 transition-transform duration-200 ${
                           isExpanded ? 'rotate-180' : ''
@@ -641,9 +650,9 @@ export function StationReadings({
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                       </svg>
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
 
                 {/* Pollutants Grid (Visible when expanded) */}
                 {isExpanded && (

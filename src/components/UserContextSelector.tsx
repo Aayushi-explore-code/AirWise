@@ -66,6 +66,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
+                aria-pressed={context.role === 'student'}
                 onClick={() => handleRoleChange('student')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                   context.role === 'student'
@@ -86,6 +87,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
 
               <button
                 type="button"
+                aria-pressed={context.role === 'professional'}
                 onClick={() => handleRoleChange('professional')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                   context.role === 'professional'
@@ -123,6 +125,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                aria-pressed={context.transit_mode === 'walking'}
                 onClick={() => handleTransitChange('walking')}
                 className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   context.transit_mode === 'walking'
@@ -136,6 +139,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
 
               <button
                 type="button"
+                aria-pressed={context.transit_mode === 'cycling'}
                 onClick={() => handleTransitChange('cycling')}
                 className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   context.transit_mode === 'cycling'
@@ -149,6 +153,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
 
               <button
                 type="button"
+                aria-pressed={context.transit_mode === 'public_transit'}
                 onClick={() => handleTransitChange('public_transit')}
                 className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   context.transit_mode === 'public_transit'
@@ -162,6 +167,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
 
               <button
                 type="button"
+                aria-pressed={context.transit_mode === 'private_vehicle'}
                 onClick={() => handleTransitChange('private_vehicle')}
                 className={`px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
                   context.transit_mode === 'private_vehicle'
@@ -192,6 +198,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
+                aria-pressed={context.sensitivity === 'normal'}
                 onClick={() => handleSensitivityChange('normal')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                   context.sensitivity === 'normal'
@@ -212,6 +219,7 @@ export function UserContextSelector({ context, onChange }: UserContextSelectorPr
 
               <button
                 type="button"
+                aria-pressed={context.sensitivity === 'respiratory_sensitive'}
                 onClick={() => handleSensitivityChange('respiratory_sensitive')}
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                   context.sensitivity === 'respiratory_sensitive'
