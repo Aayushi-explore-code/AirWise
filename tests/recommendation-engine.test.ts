@@ -12,7 +12,7 @@ import {
   generateRecommendations,
   parseObservationTimestampMs,
 } from '../src/lib/recommendation-engine';
-import { sanitizeDiagnosticString } from '../src/lib/cpcb-client';
+import { sanitizeDiagnosticString, extractSafeNetworkErrorDetails } from '../src/lib/cpcb-client';
 
 // Helper to mock an AirQualityRecord
 function createMockRecord(overrides: Partial<AirQualityRecord>): AirQualityRecord {
@@ -383,5 +383,91 @@ describe('Diagnostic String Sanitization & Credential Redaction', () => {
     assert.ok(sanitized.length <= 63);
     assert.doesNotMatch(sanitized, new RegExp(hex32));
     assert.ok(sanitized.endsWith('...'));
+  });
+});
+
+describe('Network Error Safe Metadata Extraction', () => {
+  it('extracts outer error name and message without leaking credentials', () => {
+    const err = new TypeError('fetch failed for https://api.data.gov.in/resource?api-key=secretToken12345');
+    const details = extractSafeNetworkErrorDetails(err);
+
+    assert.strictEqual(details.errorName, 'TypeError');
+    assert.doesNotMatch(details.errorMessage, /secretToken12345/);
+    assert.match(details.errorMessage, /api-key=\[REDACTED\]/);
+  });
+
+  it('extracts direct cause metadata (name, message, code, syscall, hostname)', () => {
+    const cause = Object.assign(new Error('getaddrinfo ENOTFOUND api.data.gov.in'), {
+      code: 'ENOTFOUND',
+      syscall: 'getaddrinfo',
+      hostname: 'api.data.gov.in',
+    });
+    const err = new TypeError('fetch failed', { cause });
+    const details = extractSafeNetworkErrorDetails(err);
+
+    assert.strictEqual(details.errorName, 'TypeError');
+    assert.strictEqual(details.errorMessage, 'fetch failed');
+    assert.strictEqual(details.causeName, 'Error');
+    assert.strictEqual(details.causeMessage, 'getaddrinfo ENOTFOUND api.data.gov.in');
+    assert.strictEqual(details.code, 'ENOTFOUND');
+    assert.strictEqual(details.syscall, 'getaddrinfo');
+    assert.strictEqual(details.hostname, 'api.data.gov.in');
+  });
+
+  it('extracts nested cause chain up to depth limit safely', () => {
+    const level2 = Object.assign(new Error('connect ECONNREFUSED 10.0.0.1:443'), {
+      code: 'ECONNREFUSED',
+    });
+    const level1 = new Error('Socket closed', { cause: level2 });
+    const outer = new TypeError('fetch failed', { cause: level1 });
+
+    const details = extractSafeNetworkErrorDetails(outer);
+
+    assert.strictEqual(details.errorName, 'TypeError');
+    assert.strictEqual(details.causeName, 'Error');
+    assert.strictEqual(details.causeMessage, 'Socket closed');
+    assert.ok(Array.isArray(details.nestedCauses));
+    assert.strictEqual(details.nestedCauses.length, 1);
+    assert.strictEqual(details.nestedCauses[0].name, 'Error');
+    assert.strictEqual(details.nestedCauses[0].code, 'ECONNREFUSED');
+    assert.strictEqual(details.nestedCauses[0].message, 'connect ECONNREFUSED 10.0.0.1:443');
+  });
+
+  it('handles non-error objects or primitives gracefully', () => {
+    const details = extractSafeNetworkErrorDetails('String failure reason');
+    assert.strictEqual(details.errorName, 'UnknownError');
+    assert.strictEqual(details.errorMessage, 'String failure reason');
+    assert.strictEqual(details.causeName, undefined);
+  });
+
+  it('safely handles objects with throwing property getters without throwing', () => {
+    const hostileErr = {
+      get name(): string {
+        throw new Error('Explosion in name getter');
+      },
+      get message(): string {
+        throw new Error('Explosion in message getter');
+      },
+      get cause() {
+        return {
+          get code(): string {
+            throw new Error('Explosion in code getter');
+          },
+          syscall: 'connect',
+          get hostname(): string {
+            throw new Error('Explosion in hostname getter');
+          },
+        };
+      },
+    };
+
+    assert.doesNotThrow(() => {
+      const details = extractSafeNetworkErrorDetails(hostileErr);
+      assert.strictEqual(details.errorName, 'UnknownError');
+      assert.ok(typeof details.errorMessage === 'string');
+      assert.strictEqual(details.syscall, 'connect');
+      assert.strictEqual(details.code, undefined);
+      assert.strictEqual(details.hostname, undefined);
+    });
   });
 });

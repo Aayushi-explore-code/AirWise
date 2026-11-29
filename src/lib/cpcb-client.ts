@@ -62,6 +62,129 @@ export function sanitizeDiagnosticString(input: unknown, maxLength: number = 200
   return sanitized;
 }
 
+export interface SafeNetworkErrorMetadata {
+  errorName: string;
+  errorMessage: string;
+  causeName?: string;
+  causeMessage?: string;
+  code?: string;
+  syscall?: string;
+  hostname?: string;
+  nestedCauses?: Array<{ name: string; message: string; code?: string }>;
+}
+
+/**
+ * Safely accesses an object property without throwing if property accessors/getters fail.
+ */
+function safeGetProperty(target: unknown, prop: string): unknown {
+  if (target === null || (typeof target !== 'object' && typeof target !== 'function')) {
+    return undefined;
+  }
+  try {
+    return (target as Record<string, unknown>)[prop];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Extracts safe diagnostic metadata from fetch network exceptions, inspecting
+ * Node/Undici error.cause without leaking request URLs, credentials, or full objects.
+ * Defensive against throwing property getters or proxy inspection failures.
+ */
+export function extractSafeNetworkErrorDetails(err: unknown, maxDepth: number = 3): SafeNetworkErrorMetadata {
+  try {
+    const boundedDepth = Math.max(1, Math.min(typeof maxDepth === 'number' && Number.isFinite(maxDepth) ? maxDepth : 3, 10));
+
+    const rawName = safeGetProperty(err, 'name');
+    const errorName = typeof rawName === 'string'
+      ? sanitizeDiagnosticString(rawName, 50)
+      : 'UnknownError';
+
+    let rawErrMsg: string;
+    const propMsg = safeGetProperty(err, 'message');
+    if (typeof propMsg === 'string') {
+      rawErrMsg = propMsg;
+    } else {
+      try {
+        rawErrMsg = String(err);
+      } catch {
+        rawErrMsg = 'UnreadableError';
+      }
+    }
+    const errorMessage = sanitizeDiagnosticString(rawErrMsg, 120);
+
+    const meta: SafeNetworkErrorMetadata = {
+      errorName,
+      errorMessage,
+    };
+
+    // Inspect cause chain safely
+    let current: unknown = safeGetProperty(err, 'cause');
+    let depth = 0;
+    const nested: Array<{ name: string; message: string; code?: string }> = [];
+
+    while (
+      current !== null &&
+      (typeof current === 'object' || typeof current === 'function') &&
+      depth < boundedDepth
+    ) {
+      const rawCName = safeGetProperty(current, 'name');
+      const cName = typeof rawCName === 'string' ? sanitizeDiagnosticString(rawCName, 50) : 'Error';
+
+      let rawCMsg = '';
+      const propCMsg = safeGetProperty(current, 'message');
+      if (typeof propCMsg === 'string') {
+        rawCMsg = propCMsg;
+      } else {
+        try {
+          rawCMsg = String(current);
+        } catch {
+          rawCMsg = '';
+        }
+      }
+      const cMsg = sanitizeDiagnosticString(rawCMsg, 120);
+
+      const rawCCode = safeGetProperty(current, 'code');
+      const cCode = typeof rawCCode === 'string' ? sanitizeDiagnosticString(rawCCode, 30) : undefined;
+
+      const rawCSyscall = safeGetProperty(current, 'syscall');
+      const cSyscall = typeof rawCSyscall === 'string' ? sanitizeDiagnosticString(rawCSyscall, 30) : undefined;
+
+      const rawCHostname = safeGetProperty(current, 'hostname');
+      const cHostname = typeof rawCHostname === 'string' ? sanitizeDiagnosticString(rawCHostname, 50) : undefined;
+
+      if (depth === 0) {
+        meta.causeName = cName;
+        meta.causeMessage = cMsg;
+        if (cCode) meta.code = cCode;
+        if (cSyscall) meta.syscall = cSyscall;
+        if (cHostname) meta.hostname = cHostname;
+      } else {
+        nested.push({
+          name: cName,
+          message: cMsg,
+          ...(cCode ? { code: cCode } : {}),
+        });
+      }
+
+      current = safeGetProperty(current, 'cause');
+      depth++;
+    }
+
+    if (nested.length > 0) {
+      meta.nestedCauses = nested;
+    }
+
+    return meta;
+  } catch {
+    return {
+      errorName: 'DiagnosticExtractionError',
+      errorMessage: 'Failed to extract error details safely',
+    };
+  }
+}
+
 /**
  * Safely parse numeric readings from CPCB strings.
  * Handles 'NA', 'N/A', empty strings, whitespace, null, undefined, or NaN without throwing.
@@ -259,29 +382,32 @@ export async function fetchCpcbRecordsByState(options: FetchCpcbOptions): Promis
         cache: 'no-store',
       });
     } catch (fetchErr: unknown) {
+      const errName = safeGetProperty(fetchErr, 'name');
       const isTimeout =
         fetchErr instanceof Error &&
-        (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError');
+        (errName === 'TimeoutError' || errName === 'AbortError');
       if (isTimeout) {
+        const errorDetails = extractSafeNetworkErrorDetails(fetchErr);
         console.error(
           JSON.stringify({
             event: 'CPCB_UPSTREAM_NETWORK_ERROR',
             category: 'TIMEOUT',
             message: `Upstream request timed out after ${timeoutMs}ms.`,
             offset,
+            ...errorDetails,
           })
         );
         throw new Error(`Upstream request to data.gov.in timed out after ${timeoutMs}ms.`);
       }
 
-      const rawErrMsg = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
+      const errorDetails = extractSafeNetworkErrorDetails(fetchErr);
       console.error(
         JSON.stringify({
           event: 'CPCB_UPSTREAM_NETWORK_ERROR',
           category: 'CONNECTION_FAILURE',
           message: 'Failed to connect to data.gov.in upstream service.',
-          details: sanitizeDiagnosticString(rawErrMsg, 120),
           offset,
+          ...errorDetails,
         })
       );
       throw new Error('Failed to connect to data.gov.in upstream service.');
