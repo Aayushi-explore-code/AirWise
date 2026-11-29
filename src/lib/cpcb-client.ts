@@ -31,6 +31,38 @@ export const MAX_PAGES_LIMIT = 10;
 export const STALENESS_THRESHOLD_HOURS = 4;
 
 /**
+ * Sanitizes untrusted diagnostic strings before emitting to server logs.
+ * - Redacts long hex/alphanumeric tokens (32+ chars).
+ * - Redacts api-key=..., api_key=..., key=..., token=..., and authorization patterns.
+ * - Removes control characters.
+ * - Truncates only after redactions have been applied.
+ */
+export function sanitizeDiagnosticString(input: unknown, maxLength: number = 200): string {
+  if (typeof input !== 'string') {
+    return '';
+  }
+
+  let sanitized = input
+    // 1. Remove control characters & normalize whitespace
+    .replace(/[\r\n\t\x00-\x1F\x7F]+/g, ' ')
+    // 2. Redact key/token query parameters and JSON fields with word boundary
+    // Ensures key= matches standalone but not words like monkey=value
+    .replace(/\b(api[_-]?key|key|token|access[_-]?token|auth|authorization)(["']?\s*[:=]\s*["']?)(Bearer\s+|Basic\s+)?[^"'\s&,;]+/gi, '$1$2[REDACTED]')
+    // 3. Redact standalone Bearer / Basic tokens
+    .replace(/\b(Bearer|Basic)\s+[^\s,;]+/gi, '$1 [REDACTED]')
+    // 4. Redact 32+ contiguous alphanumeric characters (API keys, hashes, tokens)
+    .replace(/\b[0-9a-zA-Z]{32,}\b/g, '[REDACTED_TOKEN]')
+    .trim();
+
+  // Truncate only after redactions
+  if (sanitized.length > maxLength) {
+    sanitized = sanitized.slice(0, maxLength).trimEnd() + '...';
+  }
+
+  return sanitized;
+}
+
+/**
  * Safely parse numeric readings from CPCB strings.
  * Handles 'NA', 'N/A', empty strings, whitespace, null, undefined, or NaN without throwing.
  */
@@ -231,12 +263,54 @@ export async function fetchCpcbRecordsByState(options: FetchCpcbOptions): Promis
         fetchErr instanceof Error &&
         (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError');
       if (isTimeout) {
+        console.error(
+          JSON.stringify({
+            event: 'CPCB_UPSTREAM_NETWORK_ERROR',
+            category: 'TIMEOUT',
+            message: `Upstream request timed out after ${timeoutMs}ms.`,
+            offset,
+          })
+        );
         throw new Error(`Upstream request to data.gov.in timed out after ${timeoutMs}ms.`);
       }
+
+      const rawErrMsg = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
+      console.error(
+        JSON.stringify({
+          event: 'CPCB_UPSTREAM_NETWORK_ERROR',
+          category: 'CONNECTION_FAILURE',
+          message: 'Failed to connect to data.gov.in upstream service.',
+          details: sanitizeDiagnosticString(rawErrMsg, 120),
+          offset,
+        })
+      );
       throw new Error('Failed to connect to data.gov.in upstream service.');
     }
 
     if (!response.ok) {
+      const rawContentType = response.headers.get('content-type') || 'unknown';
+      const contentType = sanitizeDiagnosticString(rawContentType, 50);
+      const statusText = sanitizeDiagnosticString(response.statusText, 50);
+      let excerpt = '';
+      try {
+        const text = await response.text();
+        excerpt = sanitizeDiagnosticString(text, 150);
+      } catch {
+        excerpt = 'Could not read response body';
+      }
+
+      console.error(
+        JSON.stringify({
+          event: 'CPCB_UPSTREAM_HTTP_ERROR',
+          category: response.status === 401 || response.status === 403 ? 'AUTHENTICATION_ERROR' : 'HTTP_ERROR',
+          status: response.status,
+          statusText,
+          contentType,
+          offset,
+          bodyExcerpt: excerpt,
+        })
+      );
+
       if (response.status === 401 || response.status === 403) {
         throw new Error('Authentication failure communicating with data.gov.in. Please verify API key.');
       }
@@ -246,13 +320,36 @@ export async function fetchCpcbRecordsByState(options: FetchCpcbOptions): Promis
     let payload: RawCpcbApiResponse;
     try {
       payload = (await response.json()) as RawCpcbApiResponse;
-    } catch {
+    } catch (jsonErr: unknown) {
+      const jsonErrMsg = jsonErr instanceof Error ? jsonErr.message : String(jsonErr);
+      const rawContentType = response.headers.get('content-type') || 'unknown';
+      console.error(
+        JSON.stringify({
+          event: 'CPCB_UPSTREAM_PARSE_ERROR',
+          category: 'INVALID_JSON',
+          status: response.status,
+          contentType: sanitizeDiagnosticString(rawContentType, 50),
+          message: 'Upstream returned non-JSON response body',
+          details: sanitizeDiagnosticString(jsonErrMsg, 100),
+          offset,
+        })
+      );
       throw new Error('Upstream data.gov.in returned invalid JSON response.');
     }
 
     // Upstream response validation: must have status "ok" AND a valid records array
     if (payload.status !== 'ok' || !Array.isArray(payload.records)) {
       const apiMessage = typeof payload.message === 'string' ? payload.message : 'Invalid response structure from upstream';
+      console.error(
+        JSON.stringify({
+          event: 'CPCB_UPSTREAM_APPLICATION_ERROR',
+          category: 'API_ERROR_PAYLOAD',
+          status: response.status,
+          apiStatus: sanitizeDiagnosticString(payload.status, 30),
+          apiMessage: sanitizeDiagnosticString(apiMessage, 150),
+          offset,
+        })
+      );
       throw new Error(`Upstream data.gov.in returned error: ${apiMessage}`);
     }
 

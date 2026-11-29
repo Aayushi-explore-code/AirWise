@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAirQualityData } from '@/lib/cpcb-client';
+import { getAirQualityData, sanitizeDiagnosticString } from '@/lib/cpcb-client';
 import { AirQualityApiErrorResponse } from '@/types/air-quality';
 
 export const dynamic = 'force-dynamic';
@@ -98,6 +98,16 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: unknown) {
     const errorMessage = error instanceof Error ? error.message : '';
+
+    // Structured server-side logging (redacted, no API key or internal secrets leaked)
+    console.error(
+      JSON.stringify({
+        event: 'AIR_QUALITY_API_ROUTE_ERROR',
+        city: sanitizeDiagnosticString(cityParam?.trim() || SUPPORTED_CITY, 50),
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+        errorMessage: sanitizeDiagnosticString(errorMessage, 150),
+      })
+    );
 
     // Upstream timeout -> 504 with sanitized message
     if (errorMessage.includes('timed out')) {

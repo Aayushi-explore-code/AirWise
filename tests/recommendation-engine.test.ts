@@ -12,6 +12,7 @@ import {
   generateRecommendations,
   parseObservationTimestampMs,
 } from '../src/lib/recommendation-engine';
+import { sanitizeDiagnosticString } from '../src/lib/cpcb-client';
 
 // Helper to mock an AirQualityRecord
 function createMockRecord(overrides: Partial<AirQualityRecord>): AirQualityRecord {
@@ -300,5 +301,87 @@ describe('Deterministic Precautionary Templates & Boundary Checks', () => {
     const context: UserContext = { role: 'student', transit_mode: 'walking', sensitivity: 'normal' };
     const recs = generateRecommendations(context, mockQuality);
     assert.match(recs.unverified_units_disclaimer, /without declared measurement units/i);
+  });
+});
+
+describe('Diagnostic String Sanitization & Credential Redaction', () => {
+  it('redacts api-key=SECRET pattern in query strings and JSON', () => {
+    const input = 'Request failed for https://api.data.gov.in/resource?api-key=mySecretKey123&format=json';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, /mySecretKey123/);
+    assert.match(sanitized, /api-key=\[REDACTED\]/);
+  });
+
+  it('redacts api_key=SECRET pattern', () => {
+    const input = '{"error": "Unauthorized", "api_key": "supersecretkey999"}';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, /supersecretkey999/);
+    assert.match(sanitized, /api_key": "\[REDACTED\]/);
+  });
+
+  it('redacts key=SECRET pattern', () => {
+    const input = 'Error at endpoint with key=sensitiveValueToken';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, /sensitiveValueToken/);
+    assert.match(sanitized, /key=\[REDACTED\]/);
+  });
+
+  it('redacts token=SECRET pattern', () => {
+    const input = 'Authentication failed with token=bearer_sample_token_xyz';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, /bearer_sample_token_xyz/);
+    assert.match(sanitized, /token=\[REDACTED\]/);
+  });
+
+  it('redacts Authorization Bearer tokens', () => {
+    const input = 'Headers included Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.xyz';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9/);
+    assert.match(sanitized, /\[REDACTED\]/);
+  });
+
+  it('redacts 32 or more consecutive hexadecimal characters (API key hashes)', () => {
+    const hex32 = '579b464db66428f5b80a0001a1b2c3d4';
+    const input = `Upstream error response containing key hash ${hex32} inside response body`;
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, new RegExp(hex32));
+    assert.match(sanitized, /\[REDACTED_TOKEN\]/);
+  });
+
+  it('redacts 32 or more contiguous alphanumeric characters containing letters outside a-f', () => {
+    const alphaToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9xyz1234567890';
+    const input = `Diagnostic message with non-hex token ${alphaToken}`;
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, new RegExp(alphaToken));
+    assert.match(sanitized, /\[REDACTED_TOKEN\]/);
+  });
+
+  it('does NOT treat ordinary words like monkey=value as credentials due to word boundary', () => {
+    const input = 'Diagnostic context with monkey=banana and turkey=thanksgiving';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.strictEqual(sanitized, 'Diagnostic context with monkey=banana and turkey=thanksgiving');
+  });
+
+  it('removes multiline and control characters', () => {
+    const input = "First line\r\nSecond line\twith\x00null\x1Fcontrol";
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.doesNotMatch(sanitized, /[\r\n\t\x00-\x1F]/);
+    assert.strictEqual(sanitized, 'First line Second line with null control');
+  });
+
+  it('preserves ordinary readable diagnostic messages', () => {
+    const input = 'Upstream data.gov.in responded with HTTP status 502.';
+    const sanitized = sanitizeDiagnosticString(input);
+    assert.strictEqual(sanitized, 'Upstream data.gov.in responded with HTTP status 502.');
+  });
+
+  it('truncates only after applying all redactions', () => {
+    const longSafePrefix = 'PrefixMessage '.repeat(10);
+    const hex32 = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+    const input = `${longSafePrefix} api-key=${hex32} LongTailSection`.repeat(5);
+    const sanitized = sanitizeDiagnosticString(input, 60);
+    assert.ok(sanitized.length <= 63);
+    assert.doesNotMatch(sanitized, new RegExp(hex32));
+    assert.ok(sanitized.endsWith('...'));
   });
 });
